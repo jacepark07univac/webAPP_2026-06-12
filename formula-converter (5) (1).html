@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FormulaX — 수식 변환기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Pretendard:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f4f5f7;
+    --bg3: #eceef2;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #0d0f14;
+    --text2: #4a4f5c;
+    --text3: #9096a8;
+    --accent: #1a6bff;
+    --accent2: #0050e6;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Pretendard', -apple-system, sans-serif;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --glow-color: rgba(26, 107, 255, 0.45);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0a0c10;
+    --bg2: #111318;
+    --bg3: #181b22;
+    --surface: #13161d;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #eef0f5;
+    --text2: #9da3b4;
+    --text3: #7c8599;
+    --accent: #3d8bff;
+    --accent2: #5a9fff;
+    --glow-color: rgba(61, 139, 255, 0.5);
+  }
+
+  html, body {
+    height: 100%;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.25s, color 0.25s;
+  }
+
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  .logo-mark {
+    width: 28px;
+    height: 28px;
+    background: var(--accent);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    font-family: var(--mono);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* Format selector */
+  .format-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .format-label {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+
+  select.format-select {
+    appearance: none;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 6px 32px 6px 12px;
+    cursor: pointer;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8f9e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    transition: border-color 0.2s;
+    min-width: 210px;
+  }
+
+  select.format-select:hover { border-color: var(--accent); }
+  select.format-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,107,255,0.15); }
+
+  /* API Key input */
+  .api-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .api-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  input.api-input {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 36px 6px 12px;
+    width: 210px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input.api-input::placeholder { color: var(--text3); }
+  input.api-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,107,255,0.15); }
+
+  .api-eye-btn {
+    position: absolute;
+    right: 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    padding: 2px;
+    transition: color 0.15s;
+  }
+  .api-eye-btn:hover { color: var(--text2); }
+
+  /* Theme toggle */
+  .theme-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--border2);
+    background: var(--bg2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text2);
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .theme-btn:hover { background: var(--bg3); color: var(--text); }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Panel */
+  .panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+  }
+
+  .panel-top {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px 8px;
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .panel-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .btn-sm {
+    font-size: 12px;
+    font-family: var(--sans);
+    padding: 4px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn-sm:hover { background: var(--bg3); color: var(--text); }
+
+  /* Textarea area */
+  .textarea-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 20px;
+  }
+
+  textarea.code-area {
+    flex: 1;
+    width: 100%;
+    min-height: 140px;
+    background: transparent;
+    border: 1.5px solid var(--border2);
+    border-radius: var(--radius-lg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.65;
+    padding: 14px 16px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    tab-size: 2;
+  }
+
+  textarea.code-area::placeholder { color: var(--text3); font-family: var(--sans); font-size: 13px; }
+
+  textarea.code-area:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 20px var(--glow-color), 0 0 40px rgba(26,107,255,0.12);
+  }
+
+  textarea.code-area.glowing {
+    border-color: var(--accent);
+    animation: pulseGlow 2s ease-in-out infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% {
+      box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--glow-color), 0 0 36px rgba(26,107,255,0.1);
+    }
+    50% {
+      box-shadow: 0 0 0 1.5px var(--accent), 0 0 32px var(--glow-color), 0 0 60px rgba(26,107,255,0.2);
+    }
+  }
+
+  /* Output area read-only */
+  .output-area {
+    flex: 1;
+    width: 100%;
+    min-height: 140px;
+    background: var(--bg2);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    line-height: 1.65;
+    padding: 14px 16px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    overflow-y: auto;
+    position: relative;
+    cursor: text;
+    user-select: text;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .output-area.result-glow {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 24px var(--glow-color), 0 0 48px rgba(26,107,255,0.1);
+  }
+
+  .output-placeholder {
+    color: var(--text3);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-style: italic;
+  }
+
+  /* Divider / Convert button */
+  .divider-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    gap: 16px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .divider-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .convert-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 28px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .convert-btn:hover {
+    background: var(--accent2);
+    box-shadow: 0 4px 20px var(--glow-color);
+    transform: translateY(-1px);
+  }
+  .convert-btn:active { transform: translateY(0); box-shadow: none; }
+
+  .convert-btn.loading {
+    pointer-events: none;
+    opacity: 0.8;
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(255,255,255,0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.65s linear infinite;
+    display: none;
+  }
+  .loading .spinner { display: block; }
+  .loading .btn-icon { display: none; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Format badge in divider */
+  .format-badge {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text3);
+    padding: 3px 9px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--bg2);
+    white-space: nowrap;
+  }
+
+  /* Status bar */
+  .status-bar {
+    padding: 6px 20px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    background: var(--bg);
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+  }
+  .status-dot.ok { background: #22c55e; }
+  .status-dot.err { background: #ef4444; }
+  .status-dot.busy {
+    background: var(--accent);
+    animation: blink 1s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .copy-btn {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 3px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { color: var(--text); background: var(--bg2); }
+  .copy-btn.copied { color: #22c55e; border-color: #22c55e; }
+
+  /* Format color dots */
+  .fd { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; flex-shrink: 0; }
+  .fd-hwp { background: #1a6bff; }
+  .fd-word { background: #ff6b2b; }
+  .fd-latex { background: #22c55e; }
+  .fd-notion { background: #111; }
+  .fd-mathtype { background: #f5b800; }
+
+  [data-theme="dark"] .fd-notion { background: #e5e5e5; }
+
+  /* ── Image mode ── */
+  .drop-zone {
+    flex: 1;
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+    min-height: 120px;
+  }
+  .drop-zone:hover { border-color: var(--accent); background: rgba(26,107,255,0.03); }
+  .drop-zone.drag-over { border-color: var(--accent); background: rgba(26,107,255,0.06); box-shadow: 0 0 0 1px var(--accent), 0 0 20px var(--glow-color); }
+
+  .drop-prompt { text-align: center; pointer-events: none; padding: 12px; }
+  .drop-prompt kbd {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  .preview-wrap {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 10px;
+  }
+  .preview-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+  }
+  .preview-clear {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+    z-index: 2;
+  }
+  .preview-clear:hover { background: rgba(239,68,68,0.85); }
+  .preview-label {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text3);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 8px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* ── History & Batch ── */
+  .app-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .main-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .history-col {
+    width: 300px;
+    flex-shrink: 0;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    transition: width 0.25s;
+    overflow: hidden;
+  }
+  .history-col.collapsed { width: 0; border-left: none; }
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px 8px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .history-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .history-actions { display: flex; gap: 6px; align-items: center; }
+
+  .history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .history-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+    font-size: 12px;
+    font-family: var(--sans);
+    line-height: 1.7;
+  }
+
+  .history-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 7px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+  .history-item:hover { border-color: var(--accent); background: var(--bg2); }
+
+  .history-item-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+  .history-item-format {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--accent);
+    background: rgba(26,107,255,0.1);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .history-item-time {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text3);
+  }
+  .history-item-preview {
+    font-size: 11.5px;
+    font-family: var(--mono);
+    color: var(--text2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    line-height: 1.5;
+  }
+  .history-item-input {
+    font-size: 10.5px;
+    color: var(--text3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 3px;
+    font-family: var(--sans);
+  }
+  .history-item-actions {
+    display: flex;
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .history-copy-btn {
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 3px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .history-copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .history-copy-btn.copied { color: #22c55e; border-color: #22c55e; }
+  .history-del-btn {
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: auto;
+  }
+  .history-del-btn:hover { color: #ef4444; border-color: #ef4444; }
+
+  /* ── Batch mode ── */
+  .batch-bar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .batch-bar.active { display: flex; }
+  .batch-info { font-size: 12px; color: var(--text2); font-family: var(--mono); }
+  .batch-progress-wrap {
+    flex: 1;
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .batch-progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  .toggle-history-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--border2);
+    background: var(--bg2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text2);
+    transition: background 0.2s, color 0.2s;
+    position: relative;
+  }
+  .toggle-history-btn:hover { background: var(--bg3); color: var(--text); }
+  .history-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 9px;
+    font-family: var(--mono);
+    min-width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+    display: none;
+  }
+
+  /* ── Responsive */
+  @media (max-width: 720px) {
+    header { padding: 0 14px; gap: 8px; flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; }
+    .header-right { flex-wrap: wrap; gap: 8px; }
+    input.api-input, select.format-select { width: 160px; }
+    .history-col { width: 100%; border-left: none; border-top: 1px solid var(--border); max-height: 260px; }
+    .app-body { flex-direction: column; }
+  }
+</style>
+</head>
+<body data-theme="light">
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">∑</div>
+    FormulaX
+  </div>
+
+  <div class="header-right">
+    <div class="format-selector">
+      <span class="format-label">변환 대상</span>
+      <select class="format-select" id="formatSelect">
+        <option value="hwp">🟦 한컴오피스 한글 (HWP)</option>
+        <option value="word">🟧 MS 워드 (DOCX / Word)</option>
+        <option value="latex">🟩 LaTeX (레이텍 / Overleaf)</option>
+        <option value="notion">⬛ 노션 / 마크다운 (Obsidian)</option>
+        <option value="mathtype">🟨 매스타입 (MathType)</option>
+      </select>
+    </div>
+
+    <div class="api-group">
+      <div class="api-input-wrap">
+        <input class="api-input" type="password" id="apiKeyInput" placeholder="Gemini API Key 붙여넣기" autocomplete="off" spellcheck="false">
+        <button class="api-eye-btn" id="eyeBtn" title="보기/숨기기" onclick="toggleApiVis()">
+          <svg id="eyeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="테마 전환">
+      <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    </button>
+
+    <button class="toggle-history-btn" id="toggleHistoryBtn" onclick="toggleHistory()" title="히스토리 패널">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="history-badge" id="historyBadge">0</span>
+    </button>
+  </div>
+</header>
+
+<div class="app-body">
+<main class="main-col">
+
+  <!-- BATCH PROGRESS BAR -->
+  <div class="batch-bar" id="batchBar">
+    <span class="batch-info" id="batchInfo">배치 처리 중...</span>
+    <div class="batch-progress-wrap">
+      <div class="batch-progress-bar" id="batchProgressBar"></div>
+    </div>
+    <span class="batch-info" id="batchCount">0 / 0</span>
+  </div>
+
+  <!-- INPUT PANEL -->
+  <div class="panel panel-top" style="height:50vh; min-height: 240px;">
+    <div class="panel-label">
+      <span class="panel-title">입력 — 텍스트 또는 수식 이미지</span>
+      <div class="panel-actions">
+        <button class="btn-sm" id="modeTextBtn" onclick="setMode('text')" style="border-color:var(--accent);color:var(--accent);">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          텍스트
+        </button>
+        <button class="btn-sm" id="modeImgBtn" onclick="setMode('image')">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          이미지
+        </button>
+        <button class="btn-sm" onclick="clearInput()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          지우기
+        </button>
+      </div>
+    </div>
+
+    <!-- TEXT MODE -->
+    <div id="textMode" class="textarea-wrap">
+      <textarea class="code-area" id="inputArea"
+        placeholder="수식을 여기에 입력하세요.
+예) LaTeX: \frac{d}{dx}\left(\int_a^x f(t)\,dt\right) = f(x)
+예) 자연어: 분자가 2x+1이고 분모가 x²-3인 분수
+예) 이미지로 입력하려면 위의 [이미지] 버튼을 누르세요"></textarea>
+    </div>
+
+    <!-- IMAGE MODE -->
+    <div id="imageMode" class="textarea-wrap" style="display:none;">
+      <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)">
+      <div id="dropZone" class="drop-zone" onclick="document.getElementById('fileInput').click()"
+           ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <div id="dropPrompt" class="drop-prompt">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--text3)"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <p style="font-size:14px; color:var(--text2); margin:10px 0 4px; font-weight:500;">이미지를 끌어다 놓거나 클릭해서 선택</p>
+          <p style="font-size:12px; color:var(--text3);">또는 <kbd>Ctrl+V</kbd> 로 캡처 이미지 바로 붙여넣기</p>
+          <p style="font-size:11px; color:var(--text3); margin-top:4px;">PNG · JPG · GIF · WEBP</p>
+        </div>
+        <div id="previewWrap" class="preview-wrap" style="display:none;">
+          <img id="previewImg" src="" alt="미리보기" class="preview-img">
+          <button class="preview-clear" onclick="clearImage(event)" title="이미지 제거">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+          <div id="previewLabel" class="preview-label"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONVERT BUTTON DIVIDER -->
+  <div class="divider-row">
+    <div class="divider-line"></div>
+    <span class="format-badge" id="formatBadge">→ HWP 수식</span>
+    <button class="convert-btn" id="convertBtn" onclick="runConvert()">
+      <span class="btn-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+      </span>
+      <div class="spinner"></div>
+      변환
+    </button>
+    <div class="divider-line"></div>
+  </div>
+
+  <!-- OUTPUT PANEL -->
+  <div class="panel" style="height:calc(50vh - 112px); min-height: 160px;">
+    <div class="panel-label">
+      <span class="panel-title">출력 — 변환된 수식 코드</span>
+      <div class="panel-actions">
+        <button class="btn-sm" id="copyAllBtn" onclick="copyAll()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          전체 복사
+        </button>
+      </div>
+    </div>
+    <div class="textarea-wrap">
+      <div class="output-area" id="outputArea">
+        <span class="output-placeholder" id="outputPlaceholder">변환 버튼을 누르면 여기에 결과가 나타납니다.</span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- HISTORY SIDEBAR -->
+<div class="history-col" id="historyCol">
+  <div class="history-header">
+    <span class="history-title">변환 히스토리</span>
+    <div class="history-actions">
+      <button class="btn-sm" id="batchImgBtn" onclick="triggerBatchFile()" title="이미지 여러 장 한번에 변환">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        배치
+      </button>
+      <button class="btn-sm" onclick="clearHistory()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        전체삭제
+      </button>
+    </div>
+  </div>
+  <input type="file" id="batchFileInput" accept="image/*" multiple style="display:none" onchange="handleBatchFiles(event)">
+  <div class="history-list" id="historyList">
+    <div class="history-empty" id="historyEmpty">
+      아직 변환 기록이 없어요.<br>수식을 변환하면<br>여기에 쌓입니다.
+    </div>
+  </div>
+</div>
+</div><!-- /.app-body -->
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-dot" id="statusDot"></div>
+  <span id="statusText">준비됨</span>
+  <button class="copy-btn" id="copyBtn" onclick="copyResult()" style="display:none;">
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+    복사
+  </button>
+</div>
+
+<script>
+let isDark = false;
+let currentResult = '';
+let currentMode = 'text';
+let imageBase64 = null;
+let imageMimeType = null;
+let historyOpen = true;
+let historyItems = JSON.parse(localStorage.getItem('formulax_history') || '[]');
+
+/* ── HISTORY ── */
+function saveHistory() {
+  localStorage.setItem('formulax_history', JSON.stringify(historyItems.slice(0, 100)));
+}
+
+function addToHistory(inputText, resultText, format, isImage) {
+  const item = {
+    id: Date.now(),
+    ts: new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}),
+    format,
+    input: isImage ? '[이미지]' : inputText.slice(0, 60),
+    result: resultText,
+    isImage
+  };
+  historyItems.unshift(item);
+  saveHistory();
+  renderHistory();
+  updateHistoryBadge();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  if (!historyItems.length) {
+    empty.style.display = 'block';
+    [...list.querySelectorAll('.history-item')].forEach(el => el.remove());
+    return;
+  }
+  empty.style.display = 'none';
+  [...list.querySelectorAll('.history-item')].forEach(el => el.remove());
+  const fmtLabel = { hwp:'HWP', word:'Word', latex:'LaTeX', notion:'Notion', mathtype:'MathType' };
+  historyItems.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML =
+      '<div class="history-item-meta">' +
+        '<span class="history-item-format">' + (fmtLabel[item.format]||item.format) + '</span>' +
+        '<span class="history-item-time">' + item.ts + '</span>' +
+      '</div>' +
+      '<div class="history-item-preview">' + escHtml(item.result.slice(0,80)) + (item.result.length>80?'&hellip;':'') + '</div>' +
+      '<div class="history-item-input">' + (item.isImage ? '📷 이미지 입력' : '&rarr; ' + escHtml(item.input)) + '</div>' +
+      '<div class="history-item-actions">' +
+        '<button class="history-copy-btn" onclick="historyCopy(' + item.id + ', this)">복사</button>' +
+        '<button class="history-copy-btn" onclick="historyLoad(' + item.id + ')">불러오기</button>' +
+        '<button class="history-del-btn" onclick="historyDelete(' + item.id + ')">&#10005;</button>' +
+      '</div>';
+    list.appendChild(div);
+  });
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function updateHistoryBadge() {
+  const badge = document.getElementById('historyBadge');
+  if (historyItems.length > 0) {
+    badge.style.display = 'flex';
+    badge.textContent = historyItems.length > 99 ? '99+' : historyItems.length;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+async function historyCopy(id, btn) {
+  const item = historyItems.find(i => i.id === id);
+  if (!item) return;
+  await copyText(item.result, btn);
+}
+
+function historyLoad(id) {
+  const item = historyItems.find(i => i.id === id);
+  if (!item) return;
+  document.getElementById('formatSelect').value = item.format;
+  document.getElementById('formatBadge').textContent = FORMAT_META[item.format].label;
+  currentResult = item.result;
+  displayResult(currentResult);
+  setStatus('ok', '히스토리에서 불러옴');
+  document.getElementById('copyBtn').style.display = 'flex';
+}
+
+function historyDelete(id) {
+  historyItems = historyItems.filter(i => i.id !== id);
+  saveHistory();
+  renderHistory();
+  updateHistoryBadge();
+}
+
+function clearHistory() {
+  if (!historyItems.length) return;
+  if (!confirm('변환 기록을 모두 삭제할까요?')) return;
+  historyItems = [];
+  saveHistory();
+  renderHistory();
+  updateHistoryBadge();
+}
+
+function toggleHistory() {
+  historyOpen = !historyOpen;
+  document.getElementById('historyCol').classList.toggle('collapsed', !historyOpen);
+}
+
+/* ── BATCH ── */
+function triggerBatchFile() {
+  document.getElementById('batchFileInput').click();
+}
+
+async function handleBatchFiles(e) {
+  const files = [...e.target.files].filter(f => f.type.startsWith('image/'));
+  e.target.value = '';
+  if (!files.length) return;
+
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) { setStatus('err', 'Gemini API 키를 입력하세요'); return; }
+
+  const format = document.getElementById('formatSelect').value;
+  const total = files.length;
+  let done = 0;
+
+  const batchBar  = document.getElementById('batchBar');
+  const batchInfo = document.getElementById('batchInfo');
+  const batchCount= document.getElementById('batchCount');
+  const batchProg = document.getElementById('batchProgressBar');
+  batchBar.classList.add('active');
+  batchCount.textContent = '0 / ' + total;
+  batchProg.style.width = '0%';
+
+  for (const file of files) {
+    batchInfo.textContent = '처리 중: ' + file.name;
+    try {
+      const b64 = await fileToBase64(file);
+      const result = await callGemini(apiKey, format, null, b64, file.type);
+      addToHistory(file.name, result, format, true);
+      currentResult = result;
+      displayResult(result);
+      document.getElementById('copyBtn').style.display = 'flex';
+    } catch(err) {
+      addToHistory(file.name, '오류: ' + err.message, format, true);
+    }
+    done++;
+    batchCount.textContent = done + ' / ' + total;
+    batchProg.style.width = (done / total * 100) + '%';
+    await new Promise(r => setTimeout(r, 500));
+  }
+
+  batchInfo.textContent = '배치 완료 — ' + total + '개 처리됨';
+  setStatus('ok', '배치 완료 — ' + total + '개');
+  setTimeout(() => batchBar.classList.remove('active'), 3000);
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+async function callGemini(apiKey, format, textInput, b64, mime) {
+  const meta = FORMAT_META[format];
+  const parts = [];
+  if (b64) {
+    parts.push({ inline_data: { mime_type: mime, data: b64 } });
+    parts.push({ text: meta.prompt + '\n\n이미지 속 수식을 위 규칙에 따라 변환하세요. 수식 코드만 출력하세요.' });
+  } else {
+    parts.push({ text: meta.prompt + '\n\n' + textInput });
+  }
+  const res = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { temperature: 0.05, maxOutputTokens: 2048 }
+      })
+    }
+  );
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'HTTP ' + res.status);
+  }
+  const data = await res.json();
+  let result = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  if (!result) throw new Error('응답이 비어있습니다');
+  result = result.replace(/^```[\w]*\n?/gm, '').replace(/^```/gm, '').trim();
+  return result;
+}
+
+/* ── MODE SWITCH ── */
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('textMode').style.display  = mode === 'text'  ? 'flex' : 'none';
+  document.getElementById('imageMode').style.display = mode === 'image' ? 'flex' : 'none';
+  const tb = document.getElementById('modeTextBtn');
+  const ib = document.getElementById('modeImgBtn');
+  tb.style.borderColor = mode==='text'  ? 'var(--accent)' : 'var(--border2)';
+  tb.style.color       = mode==='text'  ? 'var(--accent)' : 'var(--text2)';
+  ib.style.borderColor = mode==='image' ? 'var(--accent)' : 'var(--border2)';
+  ib.style.color       = mode==='image' ? 'var(--accent)' : 'var(--text2)';
+}
+
+/* ── IMAGE HANDLING ── */
+function loadImageFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  imageMimeType = file.type;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    imageBase64 = dataUrl.split(',')[1];
+    showPreview(dataUrl, file.name, file.size);
+  };
+  reader.readAsDataURL(file);
+}
+
+function showPreview(dataUrl, name, size) {
+  document.getElementById('dropPrompt').style.display = 'none';
+  const wrap = document.getElementById('previewWrap');
+  wrap.style.display = 'flex';
+  document.getElementById('previewImg').src = dataUrl;
+  const kb = size ? ` · ${(size/1024).toFixed(1)} KB` : '';
+  document.getElementById('previewLabel').textContent = name + kb;
+}
+
+function clearImage(e) {
+  if (e) e.stopPropagation();
+  imageBase64 = null; imageMimeType = null;
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('dropPrompt').style.display = 'block';
+  document.getElementById('previewImg').src = '';
+  document.getElementById('fileInput').value = '';
+}
+
+function handleFileSelect(e) { loadImageFile(e.target.files[0]); }
+
+function onDragOver(e)  { e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+function onDragLeave(e) { document.getElementById('dropZone').classList.remove('drag-over'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  loadImageFile(file);
+}
+
+/* ── PASTE ANYWHERE (Ctrl+V capture) ── */
+document.addEventListener('paste', e => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      e.preventDefault();
+      setMode('image');
+      loadImageFile(item.getAsFile());
+      return;
+    }
+  }
+});
+
+const FORMAT_META = {
+  hwp: {
+    label: '→ HWP 수식',
+    prompt: `You are an expert converter specializing in Hancom HWP (한글) equation editor syntax.
+
+TASK: Convert the given mathematical expression into HWP equation script that can be pasted directly into the HWP equation editor (수식 편집기) and render correctly without any modification.
+
+HWP EQUATION SYNTAX RULES (strictly follow these):
+- Fraction: a over b  (NOT \\frac{a}{b})
+- Square root: sqrt {x}  (NOT \\sqrt{x})
+- Superscript: x^{2}  or  x SUP 2
+- Subscript: x_{i}  or  x SUB i
+- Integral: int from {a} to {b} f(x) dx
+- Summation: sum from {i=1} to {n} x_i
+- Partial derivative: {partial f} over {partial x}
+- Infinity: inf
+- Greek letters: alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi pi rho sigma tau upsilon phi chi psi omega  (lowercase), ALPHA BETA GAMMA ... (uppercase)
+- Absolute value: left | x right |
+- Parentheses: left ( expr right )
+- Brackets: left [ expr right ]
+- Matrix: matrix { a # b ## c # d }  (# separates columns, ## separates rows)
+- Limit: lim from {x -> 0}
+- Dot product / multiplication: cdot or times
+- Vector arrow over letter: vec {A}
+- Bar over letter: bar {x}
+- Hat: hat {x}
+- Tilde: tilde {x}
+- Norm: left || x right ||
+- Because / therefore: because / therefore
+- Belongs to: in
+- Subset: subset
+- Union / intersection: cup / cap
+- Plus-minus: pm
+- Approximately: approx
+- Not equal: ne
+- Less/greater equal: le / ge
+- Logical and/or: and / or
+- Transpose (superscript T): x^{T}
+- Nabla: nabla
+- For all / exists: forall / exists
+
+CRITICAL OUTPUT RULES:
+1. Output ONLY the raw HWP equation script. No explanation, no markdown, no code fences, no Korean text.
+2. Do NOT wrap output in backticks or any delimiters.
+3. The output must be pasteable directly into HWP 수식 편집기 as-is.
+4. If the input contains multiple equations, output each on a new line separated by a blank line.
+5. Never use LaTeX commands like \\frac, \\sum, \\int — always use HWP equivalents.
+
+Now convert the following:`
+  },
+  word: {
+    label: '→ Word / DOCX',
+    prompt: `You are an expert converter specializing in Microsoft Word equation syntax (UnicodeMath / OMML).
+
+TASK: Convert the given mathematical expression into Microsoft Word UnicodeMath format that can be pasted directly into Word's equation editor and render correctly.
+
+WORD UNICODEMATH SYNTAX RULES (strictly follow these):
+- Fraction: a/b  or  a∕b  (use the special division slash U+2215 for display fractions)
+- Square root: √(x)  or  \\sqrt(x)
+- Superscript: x^2  or  x^{long exponent}
+- Subscript: x_i  or  x_{long subscript}
+- Integral: ∫_a^b f(x)ⅆx
+- Summation: ∑_(i=1)^n x_i
+- Partial derivative: ∂f/∂x
+- Infinity: ∞
+- Greek letters: use actual Unicode characters α β γ δ ε ζ η θ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω  (and uppercase Α Β Γ Δ Ε Ζ Η Θ Ι Κ Λ Μ Ν Ξ Π Ρ Σ Τ Υ Φ Χ Ψ Ω)
+- Matrix: use ■(a&b@c&d) syntax for 2×2; rows separated by @, columns by &
+- Absolute value: |x|
+- Limit: lim_(x→0)
+- Vector: use bold or arrow notation
+- Norm: ‖x‖
+- Approximately: ≈
+- Not equal: ≠
+- Less/greater equal: ≤ / ≥
+- Plus-minus: ±
+- Therefore: ∴
+- Because: ∵
+- In/subset: ∈ / ⊂
+
+PREFERRED FORMAT: Use UnicodeMath linear format (Word 2016+ default). This is the format you get when you type in Word's equation editor with "Linear" mode selected.
+
+CRITICAL OUTPUT RULES:
+1. Output ONLY the UnicodeMath expression. No explanation, no markdown, no code fences.
+2. Do NOT wrap output in backticks or any delimiters.
+3. The output must be pasteable directly into Word's equation box.
+4. If the input has multiple expressions, separate with a blank line.
+
+Now convert the following:`
+  },
+  latex: {
+    label: '→ LaTeX',
+    prompt: `You are an expert LaTeX typesetter for academic and scientific documents.
+
+TASK: Convert the given mathematical expression into clean, standard LaTeX code ready for use in Overleaf, academic papers, or any TeX-based document.
+
+LATEX OUTPUT RULES:
+- Use standard AMS-LaTeX packages (amsmath, amssymb assumed available).
+- For single display-style equations: use \\[ ... \\]
+- For numbered equations: use \\begin{equation} ... \\end{equation}
+- For aligned multi-line equations: use \\begin{align} ... \\end{align}
+- For inline expressions (when context suggests inline): use $ ... $
+- Always use \\left( \\right), \\left[ \\right], \\left\\{ \\right\\} for auto-sizing delimiters when they contain tall content.
+- Use \\dfrac{}{} for display-style fractions in inline mode if needed, \\frac{}{} elsewhere.
+- Use \\partial for partial derivatives.
+- Use \\mathrm{d} for the differential d in integrals (e.g., \\int f(x)\\,\\mathrm{d}x).
+- Use \\mathbf{} for bold vectors, \\vec{} for arrow vectors.
+- Use \\text{} for any plain text within equations.
+- Use \\, for thin space before differentials.
+- Matrices: use \\begin{pmatrix}...\\end{pmatrix} (round), \\begin{bmatrix}...\\end{bmatrix} (square), \\begin{vmatrix}...\\end{vmatrix} (determinant).
+- Use \\operatorname{} for custom operator names not predefined.
+- Prefer \\colon over : in function definitions (f\\colon X \\to Y).
+
+QUALITY STANDARDS:
+- Produce typographically correct LaTeX (proper spacing, correct command names).
+- Choose the most appropriate environment for the expression type.
+- Add \\label{eq:1} if using equation environment (user can customize).
+
+CRITICAL OUTPUT RULES:
+1. Output ONLY the LaTeX code. No explanation, no prose.
+2. Do NOT add any text outside the LaTeX math environment/delimiters.
+3. If the input contains multiple equations, wrap in align environment.
+
+Now convert the following:`
+  },
+  notion: {
+    label: '→ Notion / Markdown',
+    prompt: `You are an expert in KaTeX and Notion/Obsidian math rendering.
+
+TASK: Convert the given mathematical expression into KaTeX-compatible LaTeX syntax for use in Notion, Obsidian, Typora, or any Markdown app that supports KaTeX rendering.
+
+KATEX / NOTION RULES:
+- Notion inline math: wrap in single dollar signs  $...$
+- Notion block math: wrap in double dollar signs  $$...$$
+- Obsidian inline: $...$   block: $$...$$
+- Use KaTeX-supported commands only (not all LaTeX packages are available).
+- Supported: \\frac, \\sqrt, \\sum, \\int, \\prod, \\lim, \\partial, \\infty, \\alpha...\\omega, \\Alpha...\\Omega
+- Supported: \\left( \\right), \\begin{matrix}, \\begin{pmatrix}, \\begin{bmatrix}, \\begin{cases}
+- Supported: \\mathbf, \\mathit, \\mathrm, \\mathbb, \\mathcal, \\text
+- Supported: \\vec, \\hat, \\bar, \\tilde, \\dot, \\ddot, \\overline, \\underline, \\overbrace, \\underbrace
+- Supported: \\leq, \\geq, \\neq, \\approx, \\equiv, \\sim, \\pm, \\times, \\div, \\cdot
+- Supported: \\in, \\notin, \\subset, \\supset, \\subseteq, \\supseteq, \\cup, \\cap, \\emptyset
+- Supported: \\forall, \\exists, \\nabla, \\therefore, \\because
+- Supported: \\begin{align*} for multi-line (Obsidian) — use \\\\ for line breaks, & for alignment
+- NOT supported in KaTeX: some obscure amsmath environments; stick to common ones.
+- For display/block equations (standalone important formulas): use $$...$$
+- For simple inline references: use $...$
+
+FORMAT PREFERENCE:
+- If the expression is a full standalone formula → output as $$...$$
+- If the expression appears to be inline/short → output as $...$
+- If multiple equations → output each as its own $$...$$ block
+
+CRITICAL OUTPUT RULES:
+1. Output ONLY the KaTeX/markdown math code. No explanation.
+2. Do NOT add any prose around the math delimiters.
+3. The output must render correctly when pasted into a Notion equation block or Obsidian note.
+
+Now convert the following:`
+  },
+  mathtype: {
+    label: '→ MathType',
+    prompt: `You are an expert in MathType equation software and its supported input formats.
+
+TASK: Convert the given mathematical expression into MathType-compatible LaTeX format that can be inserted directly via MathType's "Insert TeX" feature or pasted into MathType's LaTeX input mode.
+
+MATHTYPE LATEX RULES:
+- MathType accepts standard LaTeX math syntax via: Insert menu → Insert TeX  (or Alt+\\)
+- Use standard LaTeX math commands — MathType supports a large subset of LaTeX.
+- Do NOT include \\begin{equation} or $...$ delimiters — MathType's Insert TeX takes the raw inner LaTeX only.
+- Output just the math content without surrounding delimiters (e.g., output  \\frac{a}{b}  not  $\\frac{a}{b}$).
+- Fractions: \\frac{numerator}{denominator}
+- Square root: \\sqrt{x}  or  \\sqrt[n]{x} for nth root
+- Superscript/subscript: x^{2}, x_{i}, x^{a}_{b}
+- Integral: \\int_{a}^{b} f(x)\\,dx
+- Summation: \\sum_{i=1}^{n} x_i
+- Product: \\prod_{i=1}^{n}
+- Limit: \\lim_{x \\to 0}
+- Partial: \\partial
+- Infinity: \\infty
+- Greek: \\alpha \\beta \\gamma \\delta \\epsilon \\zeta \\eta \\theta \\iota \\kappa \\lambda \\mu \\nu \\xi \\pi \\rho \\sigma \\tau \\upsilon \\phi \\chi \\psi \\omega (lowercase), \\Gamma \\Delta \\Theta \\Lambda \\Xi \\Pi \\Sigma \\Upsilon \\Phi \\Psi \\Omega (uppercase)
+- Delimiters: \\left( \\right), \\left[ \\right], \\left\\{ \\right\\}
+- Matrix: \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}
+- Vectors: \\vec{F} or \\mathbf{F}
+- Norm: \\|x\\|
+- Dot/cross product: \\cdot, \\times
+- Absolute value: \\left| x \\right|
+- Cases: \\begin{cases} ... \\end{cases}
+- Text within math: \\text{your text}
+- Aligned equations: \\begin{aligned} ... & = ... \\\\ ... & = ... \\end{aligned}
+- Operators: \\sin \\cos \\tan \\ln \\log \\exp \\det \\dim \\ker \\max \\min
+
+WORKFLOW FOR USER:
+The output should be pasted into MathType via:
+  1. Open MathType
+  2. Click Insert menu → Insert TeX (or press Alt+Backslash)
+  3. Paste the output
+  4. Press OK
+
+CRITICAL OUTPUT RULES:
+1. Output ONLY the raw LaTeX math content. No surrounding $ or $$ or \\[ \\] delimiters.
+2. No explanation, no prose, no markdown.
+3. Must be directly usable with MathType's Insert TeX dialog.
+4. If multiple equations, separate with  \\quad\\text{and}\\quad  or output separately on new lines.
+
+Now convert the following:`
+  }
+};
+
+function toggleTheme() {
+  isDark = !isDark;
+  document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  const icon = document.getElementById('themeIcon');
+  if (isDark) {
+    icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="none" stroke="currentColor" stroke-width="2"/>';
+  } else {
+    icon.innerHTML = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  }
+}
+
+function toggleApiVis() {
+  const inp = document.getElementById('apiKeyInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+document.getElementById('formatSelect').addEventListener('change', function() {
+  document.getElementById('formatBadge').textContent = FORMAT_META[this.value].label;
+});
+
+function clearInput() {
+  if (currentMode === 'image') {
+    clearImage(null);
+  } else {
+    document.getElementById('inputArea').value = '';
+    document.getElementById('inputArea').classList.remove('glowing');
+    document.getElementById('inputArea').focus();
+  }
+}
+
+function setStatus(type, msg) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot' + (type ? ' ' + type : '');
+  txt.textContent = msg;
+}
+
+async function runConvert() {
+  const textInput = document.getElementById('inputArea').value.trim();
+  const apiKey    = document.getElementById('apiKeyInput').value.trim();
+  const format    = document.getElementById('formatSelect').value;
+  const btn       = document.getElementById('convertBtn');
+  const inputArea = document.getElementById('inputArea');
+  const outputArea= document.getElementById('outputArea');
+
+  // Validate input
+  if (currentMode === 'text' && !textInput) {
+    inputArea.focus();
+    inputArea.classList.add('glowing');
+    setStatus('err', '수식을 먼저 입력하세요');
+    setTimeout(() => inputArea.classList.remove('glowing'), 3000);
+    return;
+  }
+  if (currentMode === 'image' && !imageBase64) {
+    setStatus('err', '이미지를 먼저 첨부하세요 (클릭, 드래그, 또는 Ctrl+V)');
+    document.getElementById('dropZone').classList.add('drag-over');
+    setTimeout(() => document.getElementById('dropZone').classList.remove('drag-over'), 1500);
+    return;
+  }
+  if (!apiKey) {
+    document.getElementById('apiKeyInput').focus();
+    setStatus('err', 'Gemini API 키를 입력하세요 (우측 상단)');
+    return;
+  }
+
+  // Loading state
+  if (currentMode === 'text') inputArea.classList.add('glowing');
+  btn.classList.add('loading');
+  btn.innerHTML = '<div class="spinner" style="display:block;"></div> 변환 중...';
+  setStatus('busy', 'Gemini 2.5 Flash 호출 중...');
+
+  const meta = FORMAT_META[format];
+
+  try {
+    // Build parts array: image (optional) + text prompt
+    const parts = [];
+    if (currentMode === 'image' && imageBase64) {
+      parts.push({
+        inline_data: {
+          mime_type: imageMimeType,
+          data: imageBase64
+        }
+      });
+      parts.push({
+        text: meta.prompt + '\n\n이미지 속 수식을 위 규칙에 따라 변환하세요. 수식 코드만 출력하세요.'
+      });
+    } else {
+      parts.push({ text: meta.prompt + '\n\n' + textInput });
+    }
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.05, maxOutputTokens: 2048 }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const err = await res.json();
+      const msg = err.error?.message || `HTTP ${res.status}`;
+      if (res.status === 400) throw new Error('API 키가 유효하지 않거나 요청 오류: ' + msg);
+      if (res.status === 429) throw new Error('요청 한도 초과. 잠시 후 다시 시도하세요.');
+      if (res.status === 403) throw new Error('API 키 권한이 없습니다. Google AI Studio에서 키를 확인하세요.');
+      throw new Error(msg);
+    }
+
+    const data = await res.json();
+    let result = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    if (!result) throw new Error('응답이 비어있습니다');
+
+    // Strip markdown code fences if model adds them
+    result = result.replace(/^```[\w]*\n?/gm, '').replace(/^```/gm, '').trim();
+
+    currentResult = result;
+    displayResult(currentResult);
+    const src = currentMode === 'image' ? '이미지에서 ' : '';
+    setStatus('ok', `${src}변환 완료 — ${currentResult.length}자`);
+
+    document.getElementById('copyBtn').style.display = 'flex';
+    document.getElementById('copyAllBtn').style.display = 'flex';
+
+    // Save to history
+    addToHistory(currentMode === 'image' ? '[이미지]' : textInput, currentResult, format, currentMode === 'image');
+
+  } catch(e) {
+    setStatus('err', '오류: ' + e.message);
+    outputArea.innerHTML = `<span style="color:#ef4444; font-size:13px; white-space:pre-wrap;">오류가 발생했습니다:\n${e.message}\n\nAPI 키를 확인하거나 잠시 후 다시 시도하세요.</span>`;
+    outputArea.classList.remove('result-glow');
+  } finally {
+    btn.classList.remove('loading');
+    btn.innerHTML = `<span class="btn-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg></span> 변환`;
+    if (currentMode === 'text') inputArea.classList.remove('glowing');
+  }
+}
+
+function displayResult(text) {
+  const outputArea = document.getElementById('outputArea');
+  outputArea.textContent = text;
+  outputArea.classList.add('result-glow');
+  const ph = document.getElementById('outputPlaceholder');
+  if (ph) ph.remove();
+  setTimeout(() => outputArea.classList.remove('result-glow'), 2500);
+}
+
+async function copyResult() {
+  if (!currentResult) return;
+  await copyText(currentResult, document.getElementById('copyBtn'));
+}
+
+async function copyAll() {
+  if (!currentResult) return;
+  await copyText(currentResult, document.getElementById('copyAllBtn'));
+}
+
+async function copyText(text, btn) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const orig = btn.innerHTML;
+    btn.classList.add('copied');
+    btn.textContent = '✓ 복사됨';
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = orig; }, 1800);
+  } catch(e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+}
+
+// Enter shortcut (Ctrl/Cmd + Enter)
+document.getElementById('inputArea').addEventListener('keydown', function(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    runConvert();
+  }
+});
+
+// ── INIT ──
+renderHistory();
+updateHistoryBadge();
+</script>
+</body>
+</html>
